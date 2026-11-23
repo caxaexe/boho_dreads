@@ -1,0 +1,33 @@
+.admin-login-modal {
+  max-width: 440px;
+}
+
+.admin-login-modal__body {
+  padding: 32px 32px 34px;
+}
+
+.admin-login-modal__title {
+  margin: 0 0 22px;
+  font-family: var(--font-main);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-white);
+}
+
+.admin-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.admin-login-form__submit {
+  width: 100%;
+  margin-top: 6px;
+}
+
+@media (max-width: 680px) {
+  .admin-login-modal__body {
+    padding: 26px 20px 28px;
+  }
+}

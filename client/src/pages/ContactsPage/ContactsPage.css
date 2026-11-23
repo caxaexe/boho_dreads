@@ -1,0 +1,338 @@
+.contacts-page {
+  background-color: var(--color-dark);
+  color: var(--color-white);
+  padding: 56px 0 96px;
+  font-family: var(--font-main);
+}
+
+.contacts-page__container {
+  max-width: 1180px;
+}
+
+/* Заголовок секции — идентично NewsPage */
+.contacts-page__header {
+  text-align: center;
+  margin-bottom: 44px;
+}
+
+.contacts-page__title {
+  font-family: var(--font-main);
+  font-size: clamp(32px, 4.2vw, 44px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-white);
+  margin: 0 0 12px;
+}
+
+.contacts-page__underline {
+  display: block;
+  width: 240px;
+  height: 2px;
+  background-color: var(--color-orange);
+  margin: 0 auto;
+}
+
+/* Блок 1: Карточка мастера */
+.contacts-master {
+  background-color: #2B2B2B;
+  border: 1px solid rgba(255, 122, 0, 0.55);
+  border-radius: 22px;
+  padding: 40px 44px 36px;
+  margin-bottom: 64px;
+}
+
+.contacts-master__top {
+  display: grid;
+  grid-template-columns: 270px 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.contacts-master__photo-frame {
+  background-color: var(--color-white);
+  padding: 12px 12px 40px;
+  border-radius: 4px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+
+.contacts-master__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+
+.contacts-master__greeting {
+  margin: 4px 0 20px;
+  font-family: var(--font-main);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-white);
+}
+
+.contacts-master__text {
+  margin: 0 0 18px;
+  font-family: var(--font-main);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.52;
+  color: var(--color-text-muted);
+}
+
+.contacts-master__text:last-child {
+  margin-bottom: 0;
+}
+
+/* Плашки статистики */
+.contacts-master__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 36px;
+}
+
+.contacts-stat {
+  background-color: #242424;
+  border: 1px solid rgba(255, 122, 0, 0.55);
+  border-radius: 14px;
+  padding: 20px 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.contacts-stat__value {
+  font-family: var(--font-main);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-orange);
+}
+
+.contacts-stat__label {
+  font-family: var(--font-main);
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+/* Соцсети в первом блоке */
+.contacts-master__socials {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 32px;
+}
+
+.contacts-master__socials-label {
+  font-family: var(--font-main);
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--color-white);
+}
+
+.contacts-master__socials-list {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.contacts-master__social-link {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: var(--color-orange);
+  color: var(--color-surface-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+.contacts-master__social-link svg {
+  width: 21px;
+  height: 21px;
+}
+
+.contacts-master__social-link:hover {
+  background-color: var(--color-orange-hover);
+  transform: translateY(-2px);
+}
+
+/* Блоки 2 и 3: Локация и Контакты */
+.contacts-block {
+  max-width: 960px;
+  margin: 0 auto 56px;
+}
+
+.contacts-block:last-child {
+  margin-bottom: 0;
+}
+
+.contacts-block__heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.contacts-block__icon {
+  color: var(--color-orange);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.contacts-block__icon svg {
+  width: 30px;
+  height: 30px;
+}
+
+.contacts-block__icon--badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background-color: var(--color-orange);
+  color: var(--color-surface-dark);
+}
+
+.contacts-block__icon--badge svg {
+  width: 21px;
+  height: 21px;
+}
+
+.contacts-block__title {
+  margin: 0;
+  font-family: var(--font-main);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-white);
+}
+
+.contacts-block__content {
+  padding-left: 48px;
+}
+
+.contacts-block__group {
+  margin: 0;
+}
+
+.contacts-block__label {
+  margin: 0 0 6px;
+  font-family: var(--font-main);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--color-white);
+}
+
+.contacts-block__value,
+.contacts-block__link {
+  margin: 0;
+  font-family: var(--font-main);
+  font-size: 19px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  display: block;
+}
+
+.contacts-block__link:hover {
+  color: var(--color-orange);
+}
+
+.contacts-block__divider {
+  border: none;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  margin: 22px 0;
+}
+
+/* Кнопка Google Maps */
+.contacts-block__cta-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 36px;
+}
+
+.contacts-block__map-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 380px;
+  padding: 15px 32px;
+  border: 1px solid var(--color-orange);
+  border-radius: 12px;
+  background-color: #2B2B2B;
+  color: var(--color-orange);
+  font-family: var(--font-main);
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+.contacts-block__map-btn:hover {
+  background-color: var(--color-orange);
+  color: var(--color-surface-dark);
+  transform: translateY(-2px);
+}
+
+/* Адаптив */
+@media (max-width: 820px) {
+  .contacts-master {
+    padding: 28px 22px;
+  }
+
+  .contacts-master__top {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .contacts-master__photo-frame {
+    max-width: 260px;
+    margin: 0 auto;
+  }
+
+  .contacts-master__stats {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .contacts-block__content {
+    padding-left: 0;
+  }
+
+  .contacts-block__map-btn {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .contacts-page {
+    padding: 40px 0 72px;
+  }
+
+  .contacts-master__greeting {
+    font-size: 22px;
+  }
+
+  .contacts-master__text,
+  .contacts-block__label,
+  .contacts-block__value,
+  .contacts-block__link {
+    font-size: 17px;
+  }
+
+  .contacts-block__title {
+    font-size: 24px;
+  }
+}

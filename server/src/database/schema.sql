@@ -1,0 +1,21 @@
+CREATE DATABASE IF NOT EXISTS boho_dreads CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE boho_dreads;
+
+CREATE TABLE IF NOT EXISTS admins (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(64) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS articles (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  category ENUM('care', 'history', 'promo') NOT NULL,
+  badge VARCHAR(32) NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  excerpt TEXT NOT NULL,
+  content_json JSON NOT NULL,
+  image_url LONGTEXT NOT NULL,
+  published_label VARCHAR(64) NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

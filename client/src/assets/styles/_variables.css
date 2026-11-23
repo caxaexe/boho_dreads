@@ -1,0 +1,17 @@
+:root {
+  --color-orange: #FF7A00;
+  --color-orange-hover: #E56D00;
+  --color-dark: #242424;
+  --color-surface-dark: #181818;
+  --color-white: #FFFFFF;
+  --color-text-muted: #E6E6E6;
+  --color-text-secondary: #C4C4C4;
+
+  --font-main: 'Advent Pro', sans-serif;
+  --font-logo: 'Julee', cursive;
+
+  --fs-body: 18px;
+  --fs-lead: 21px;
+  --fs-sm: 15px;
+  --fs-xs: 13px;
+}
