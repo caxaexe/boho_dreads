@@ -8,6 +8,7 @@ import { AboutPage } from './pages/AboutPage/AboutPage';
 import { NewsPage } from './pages/NewsPage/NewsPage';
 import { ContactsPage } from './pages/ContactsPage/ContactsPage';
 import { AdminLoginModal } from './components/AdminLoginModal';
+import { ShopPage } from './pages/ShopPage/ShopPage';
 import './components/Header/Header.css';
 
 const ADMIN_TOKEN_KEY = 'boho_admin_token';
@@ -46,7 +47,6 @@ export function App() {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
     } catch {
-      // игнорируем ошибки переполнения хранилища
     }
   }, [cartItems]);
 
@@ -179,19 +179,28 @@ export function App() {
         {currentPage === 'contacts' && (
           <ContactsPage isAdmin={isAdmin} onLogout={handleLogout} />
         )}
+        {currentPage === 'shop' && (
+          <ShopPage
+            onAddToCart={handleAddToCart}
+            isAdmin={isAdmin}
+            onNotify={showToast}
+          />
+        )}
       </main>
 
       <Footer onNavigate={handleNavigate} onSecretTap={handleSecretTap} />
-
+      
       <CartDrawer
-        isOpen={isCartOpen}
-        onClose={() => setIsCartOpen(false)}
-        items={cartItems}
-        onIncrease={handleIncreaseQty}
-        onDecrease={handleDecreaseQty}
-        onRemove={handleRemoveFromCart}
-        onGoToShop={() => handleNavigate('shop')}
-      />
+              isOpen={isCartOpen}
+              onClose={() => setIsCartOpen(false)}
+              items={cartItems}
+              onIncrease={handleIncreaseQty}
+              onDecrease={handleDecreaseQty}
+              onRemove={handleRemoveFromCart}
+              onClearCart={() => setCartItems([])}
+              onGoToShop={() => handleNavigate('shop')}
+              onNotify={showToast}
+            />
 
       <AdminLoginModal
         isOpen={isLoginOpen}

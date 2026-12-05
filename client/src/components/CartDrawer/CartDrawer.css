@@ -292,6 +292,117 @@
   }
 }
 
+.cart-drawer__checkout-btn {
+  width: 100%;
+  margin-top: 14px;
+  padding: 13px 18px;
+  border: none;
+  border-radius: 12px;
+  background-color: var(--color-orange);
+  color: var(--color-surface-dark);
+  font-family: var(--font-main);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.cart-drawer__checkout-btn:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.cart-drawer__checkout-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cart-checkout {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 12px;
+  overflow-y: auto;
+}
+
+.cart-checkout__back {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--color-orange);
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cart-checkout__error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: rgba(255, 82, 82, 0.14);
+  border: 1px solid rgba(255, 82, 82, 0.45);
+  color: #FF8A8A;
+  font-size: 14px;
+}
+
+.cart-checkout__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cart-checkout__label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.cart-checkout__input,
+.cart-checkout__textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #212121;
+  color: var(--color-text-primary);
+  font-family: var(--font-main);
+  font-size: 15px;
+}
+
+.cart-checkout__input:focus,
+.cart-checkout__textarea:focus {
+  outline: none;
+  border-color: var(--color-orange);
+}
+
+.cart-checkout__toggle-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.cart-checkout__toggle-btn {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background-color: #212121;
+  color: var(--color-text-secondary);
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.cart-checkout__toggle-btn--active {
+  border-color: var(--color-orange);
+  background-color: rgba(255, 122, 0, 0.16);
+  color: var(--color-orange);
+}
+
 @media (max-width: 480px) {
   .cart-drawer {
     max-width: 100%;
