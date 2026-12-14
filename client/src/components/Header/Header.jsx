@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import './Header.css';
 
 const NAV_ITEMS = [
@@ -20,7 +20,37 @@ export const Header = ({
   isAdmin = false,
   onLogout,
 }) => {
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [activePage]);
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsMenuOpen(false);
+      }
+    };
+
+    const handleResize = () => {
+      if (window.innerWidth > 992) {
+        setIsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleResize);
+    };
+  }, [isMenuOpen]);
+
   const handleLinkClick = (e, pageId) => {
+    setIsMenuOpen(false);
     if (onNavigate) {
       e.preventDefault();
       onNavigate(pageId);
@@ -45,7 +75,7 @@ export const Header = ({
           />
         </a>
 
-        <nav className="nav header__nav">
+        <nav className="nav header__nav" aria-label="Основная навигация">
           <ul className="nav__list">
             {NAV_ITEMS.map((item) => {
               const isActive = activePage === item.id;
@@ -69,9 +99,19 @@ export const Header = ({
             className="cart-btn"
             type="button"
             aria-label="Корзина"
-            onClick={onOpenCart}
+            onClick={() => {
+              setIsMenuOpen(false);
+              onOpenCart?.();
+            }}
           >
-            <svg className="cart-btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <svg
+              className="cart-btn__icon"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
               <path d="M18 6h-2c0-2.21-1.79-4-4-4S8 3.79 8 6H6c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-6-2c1.1 0 2 .9 2 2h-4c0-1.1.9-2 2-2zm6 16H6V8h2v2c0 .55.45 1 1 1s1-.45 1-1V8h4v2c0 .55.45 1 1 1s1-.45 1-1V8h2v12z" />
             </svg>
             <span className="cart-btn__count">{cartCount}</span>
@@ -102,11 +142,57 @@ export const Header = ({
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 <polyline points="9 12 11 14 15 10" />
               </svg>
-              <span>Admin</span>
+              <span className="header__admin-label">Admin</span>
             </button>
           )}
+
+          <button
+            type="button"
+            className={`burger-btn ${isMenuOpen ? 'burger-btn--open' : ''}`}
+            aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+          >
+            <span className="burger-btn__line" />
+            <span className="burger-btn__line" />
+            <span className="burger-btn__line" />
+          </button>
         </div>
       </div>
+
+      {isMenuOpen && (
+        <div
+          className="mobile-menu-backdrop"
+          onClick={() => setIsMenuOpen(false)}
+        >
+          <nav
+            id="mobile-nav-drawer"
+            className="mobile-menu"
+            aria-label="Мобильная навигация"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <ul className="mobile-menu__list">
+              {NAV_ITEMS.map((item) => {
+                const isActive = activePage === item.id;
+                return (
+                  <li key={item.id} className="mobile-menu__item">
+                    <a
+                      href={item.href}
+                      className={`mobile-menu__link ${
+                        isActive ? 'mobile-menu__link--active' : ''
+                      }`}
+                      onClick={(e) => handleLinkClick(e, item.id)}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </div>
+      )}
     </header>
   );
 };

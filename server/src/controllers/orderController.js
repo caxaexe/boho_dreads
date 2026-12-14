@@ -8,12 +8,150 @@ function createMailTransport() {
   return nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT) || 587,
-    secure: Number(process.env.SMTP_PORT) === 465,
+    secure: process.env.SMTP_SECURE === 'true' || Number(process.env.SMTP_PORT) === 465,
     auth: {
       user: process.env.SMTP_USER,
       pass: process.env.SMTP_PASS,
     },
   });
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function buildOrderEmailHtml({
+  orderId,
+  customerName,
+  phone,
+  email,
+  confirmText,
+  deliveryText,
+  comment,
+  items,
+  totalAmount,
+  confirmMethod,
+}) {
+  const safeName = escapeHtml(customerName);
+  const safePhone = escapeHtml(phone);
+  const safeEmail = escapeHtml(email);
+  const safeConfirm = escapeHtml(confirmText);
+  const safeDelivery = escapeHtml(deliveryText);
+  const safeComment = escapeHtml(comment);
+
+  const actionHref =
+    confirmMethod === 'email'
+      ? `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(
+          `Подтверждение заказа №${orderId} — Boho Dreads`
+        )}`
+      : `tel:${phone.replace(/[^\d+]/g, '')}`;
+
+  const actionLabel =
+    confirmMethod === 'email' ? 'Написать покупателю' : 'Позвонить покупателю';
+
+  const itemsRows = items
+    .map(
+      (item) => `
+      <tr>
+        <td style="padding: 10px 0; border-bottom: 1px solid #262626; color: #FFFFFF; font-size: 14px; line-height: 1.4;">
+          ${escapeHtml(item.title)}
+          <div style="color: #9E9E9E; font-size: 12px; margin-top: 2px;">
+            ${item.quantity} шт. × ${item.price} mdl
+          </div>
+        </td>
+        <td align="right" valign="top" style="padding: 10px 0; border-bottom: 1px solid #262626; color: #FF7A00; font-size: 14px; font-weight: 700; white-space: nowrap;">
+          ${item.quantity * item.price} mdl
+        </td>
+      </tr>`
+    )
+    .join('');
+
+  const commentRow = safeComment
+    ? `
+      <tr>
+        <td valign="top" style="padding: 6px 0; color: #9E9E9E; font-size: 14px; width: 140px;">Комментарий:</td>
+        <td style="padding: 6px 0; color: #E5E5E5; font-size: 14px; line-height: 1.45;">${safeComment}</td>
+      </tr>`
+    : '';
+
+  return `
+  <div style="margin: 0; padding: 28px 14px; background-color: #FFFFFF; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+      <tr>
+        <td align="center">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; background-color: #141414; border-radius: 18px; overflow: hidden;">
+            <tr>
+              <td style="padding: 32px;">
+                <div style="color: #FF7A00; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 10px;">
+                  BOHO DREADS • НОВЫЙ ЗАКАЗ
+                </div>
+
+                <h1 style="margin: 0 0 8px 0; color: #FFFFFF; font-size: 26px; font-weight: 800; line-height: 1.25;">
+                  Заказ №${orderId}
+                </h1>
+
+                <div style="color: #FF7A00; font-size: 18px; font-weight: 700; margin-bottom: 22px;">
+                  ${safeName} • ${totalAmount} mdl
+                </div>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #1C1C1C; border-radius: 12px; padding: 14px 16px; margin-bottom: 22px;">
+                  <tr>
+                    <td style="padding: 6px 0; color: #9E9E9E; font-size: 14px; width: 140px;">Телефон:</td>
+                    <td style="padding: 6px 0; color: #FFFFFF; font-size: 14px; font-weight: 600;">${safePhone}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 6px 0; color: #9E9E9E; font-size: 14px;">Email:</td>
+                    <td style="padding: 6px 0; color: #FFFFFF; font-size: 14px; font-weight: 600;">${safeEmail}</td>
+                  </tr>
+                  <tr>
+                    <td style="padding: 6px 0; color: #9E9E9E; font-size: 14px;">Подтверждение:</td>
+                    <td style="padding: 6px 0; color: #FF7A00; font-size: 14px; font-weight: 600;">${safeConfirm}</td>
+                  </tr>
+                  <tr>
+                    <td valign="top" style="padding: 6px 0; color: #9E9E9E; font-size: 14px;">Получение:</td>
+                    <td style="padding: 6px 0; color: #FFFFFF; font-size: 14px; line-height: 1.4;">${safeDelivery}</td>
+                  </tr>
+                  ${commentRow}
+                </table>
+
+                <div style="color: #FF7A00; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 8px;">
+                  Товары в заказе
+                </div>
+
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom: 8px;">
+                  ${itemsRows}
+                  <tr>
+                    <td style="padding-top: 14px; color: #FFFFFF; font-size: 16px; font-weight: 700;">
+                      Итого к оплате
+                    </td>
+                    <td align="right" style="padding-top: 14px; color: #FF7A00; font-size: 20px; font-weight: 800;">
+                      ${totalAmount} mdl
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top: 24px;">
+                  <tr>
+                    <td style="border-radius: 12px; background-color: #FF7A00;">
+                      <a href="${actionHref}" style="display: inline-block; padding: 14px 26px; color: #141414; font-size: 15px; font-weight: 700; text-decoration: none; border-radius: 12px;">
+                        ${actionLabel}
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </div>
+  `;
 }
 
 export async function createOrder(req, res) {
@@ -53,6 +191,15 @@ export async function createOrder(req, res) {
     0
   );
 
+  const cleanName = String(customerName).trim();
+  const cleanPhone = String(phone).trim();
+  const cleanEmail = String(email).trim();
+  const cleanConfirmMethod = confirmMethod === 'email' ? 'email' : 'call';
+  const cleanDeliveryType = deliveryType === 'pickup' ? 'pickup' : 'delivery';
+  const cleanAddress =
+    cleanDeliveryType === 'pickup' ? 'Самовывоз из студии' : String(address || '').trim();
+  const cleanComment = comment ? String(comment).trim() : '';
+
   const connection = await pool.getConnection();
   let orderId;
 
@@ -64,13 +211,13 @@ export async function createOrder(req, res) {
         (customer_name, phone, email, confirm_method, delivery_type, address, comment, total_amount)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
-        String(customerName).trim(),
-        String(phone).trim(),
-        String(email).trim(),
-        confirmMethod === 'email' ? 'email' : 'call',
-        deliveryType === 'pickup' ? 'pickup' : 'delivery',
-        deliveryType === 'pickup' ? 'Самовывоз из студии' : String(address || '').trim(),
-        comment ? String(comment).trim() : null,
+        cleanName,
+        cleanPhone,
+        cleanEmail,
+        cleanConfirmMethod,
+        cleanDeliveryType,
+        cleanAddress,
+        cleanComment || null,
         totalAmount,
       ]
     );
@@ -94,7 +241,6 @@ export async function createOrder(req, res) {
     connection.release();
   }
 
-  // Отправка письма на рабочую почту Ким
   const kimEmail = process.env.KIM_WORK_EMAIL;
   const transporter = createMailTransport();
 
@@ -108,24 +254,24 @@ export async function createOrder(req, res) {
     .join('\n');
 
   const confirmText =
-    confirmMethod === 'email'
+    cleanConfirmMethod === 'email'
       ? 'Письменное подтверждение на почту от Ким'
       : 'Звонок для подтверждения';
 
   const deliveryText =
-    deliveryType === 'pickup'
+    cleanDeliveryType === 'pickup'
       ? 'Самовывоз из студии'
-      : `Доставка: ${String(address || '').trim()}`;
+      : `Доставка: ${cleanAddress}`;
 
   const mailBody = [
     `Поступил новый заказ №${orderId} в DREAD SHOP`,
     '',
-    `Покупатель: ${String(customerName).trim()}`,
-    `Телефон: ${String(phone).trim()}`,
-    `Email покупателя: ${String(email).trim()}`,
+    `Покупатель: ${cleanName}`,
+    `Телефон: ${cleanPhone}`,
+    `Email покупателя: ${cleanEmail}`,
     `Способ подтверждения: ${confirmText}`,
     `Получение / адрес: ${deliveryText}`,
-    comment ? `Комментарий: ${String(comment).trim()}` : '',
+    cleanComment ? `Комментарий: ${cleanComment}` : '',
     '',
     'Товары:',
     itemsText,
@@ -135,18 +281,31 @@ export async function createOrder(req, res) {
     .filter(Boolean)
     .join('\n');
 
+  const mailHtml = buildOrderEmailHtml({
+    orderId,
+    customerName: cleanName,
+    phone: cleanPhone,
+    email: cleanEmail,
+    confirmText,
+    deliveryText,
+    comment: cleanComment,
+    items: normalizedItems,
+    totalAmount,
+    confirmMethod: cleanConfirmMethod,
+  });
+
   if (transporter && kimEmail) {
     try {
       await transporter.sendMail({
-        from: `"Boho Dreads Shop" <${process.env.SMTP_USER}>`,
+        from: process.env.MAIL_FROM || `"Boho Dreads Shop" <${process.env.SMTP_USER}>`,
         to: kimEmail,
-        replyTo: String(email).trim(),
-        subject: `Новый заказ №${orderId} — ${String(customerName).trim()} (${totalAmount} mdl)`,
+        replyTo: cleanEmail,
+        subject: `Новый заказ №${orderId} — ${cleanName} (${totalAmount} mdl)`,
         text: mailBody,
+        html: mailHtml,
       });
     } catch (mailErr) {
       console.error('Ошибка отправки письма Ким:', mailErr);
-      // Заказ уже сохранён в БД, поэтому возвращаем 201 с предупреждением о почте
       return res.status(201).json({
         id: orderId,
         mailSent: false,

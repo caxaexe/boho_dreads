@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import './ServicesShopPreview.css';
+
+const API_BASE_URL = 'http://localhost:4000/api';
 
 const STUDIO_PRICES = [
   {
@@ -19,36 +21,48 @@ const STUDIO_PRICES = [
   },
 ];
 
-const SHOP_ACCESSORIES = [
-  {
-    id: 'dragon-eye-beads',
-    title: 'Бусины драконий глаз',
-    price: '100–120 л',
-    image: '/images/acc-dragon-eye.jpg',
-    alt: 'Бусины драконий глаз для дред',
-  },
-  {
-    id: 'colorful-luls',
-    title: 'Разноцветные лулы',
-    price: '150 л',
-    image: '/images/acc-luls.jpg',
-    alt: 'Разноцветные лулы ручной работы',
-  },
-  {
-    id: 'elastic-bands',
-    title: 'Эластичные резинки',
-    price: '30 л',
-    image: '/images/acc-bands.jpg',
-    alt: 'Эластичные дредорезинки',
-  },
-  {
-    id: 'pis-luls',
-    title: 'Луны пис',
-    price: '160–170 л',
-    image: '/images/acc-pis.jpg',
-    alt: 'Луны пис с подвесками',
-  },
-];
+function formatPriceLabel(product) {
+  if (product.price_text) {
+    return String(product.price_text).replace(/\bmdl\b/gi, 'л');
+  }
+  if (product.base_price != null) {
+    return `${Number(product.base_price)} л`;
+  }
+  return '';
+}
+
+function pickDiverseAccessories(products = []) {
+  if (!Array.isArray(products) || products.length === 0) return [];
+
+  const typeMatchers = [
+    (p) => /бусин/i.test(`${p.category || ''} ${p.title || ''}`),
+    (p) => /лул|раст/i.test(`${p.category || ''} ${p.title || ''}`),
+    (p) => /резин/i.test(`${p.category || ''} ${p.title || ''}`),
+    (p) => /лун/i.test(`${p.category || ''} ${p.title || ''}`),
+  ];
+
+  const picked = [];
+  const usedIds = new Set();
+
+  for (const matcher of typeMatchers) {
+    const match = products.find((p) => !usedIds.has(p.id) && matcher(p));
+    if (match) {
+      picked.push(match);
+      usedIds.add(match.id);
+    }
+    if (picked.length === 4) break;
+  }
+
+  for (const product of products) {
+    if (picked.length === 4) break;
+    if (!usedIds.has(product.id)) {
+      picked.push(product);
+      usedIds.add(product.id);
+    }
+  }
+
+  return picked;
+}
 
 export const ServicesShopPreview = ({
   onOpenPriceList,
@@ -56,6 +70,32 @@ export const ServicesShopPreview = ({
   onOpenShop,
   onSelectAccessory,
 }) => {
+  const [products, setProducts] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+
+    fetch(`${API_BASE_URL}/products`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data) ? data : data?.products || [];
+        setProducts(list);
+      })
+      .catch(() => {
+        if (active) setProducts([]);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const accessories = useMemo(
+    () => pickDiverseAccessories(products),
+    [products]
+  );
+
   return (
     <section className="preview-cards" id="services-preview">
       <div className="container preview-cards__grid">
@@ -103,22 +143,29 @@ export const ServicesShopPreview = ({
           </p>
 
           <div className="accessories-grid info-box__accessories">
-            {SHOP_ACCESSORIES.map((item) => (
+            {accessories.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 className="accessory-chip"
-                onClick={() => onSelectAccessory && onSelectAccessory(item)}
+                onClick={() => {
+                  onSelectAccessory?.(item);
+                  onOpenShop?.();
+                }}
               >
-                <img
-                  src={item.image}
-                  alt={item.alt}
-                  className="accessory-chip__image"
-                  loading="lazy"
-                />
+                {item.image && (
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="accessory-chip__image"
+                    loading="lazy"
+                  />
+                )}
                 <span className="accessory-chip__info">
                   <span className="accessory-chip__title">{item.title}</span>
-                  <span className="accessory-chip__price">{item.price}</span>
+                  <span className="accessory-chip__price">
+                    {formatPriceLabel(item)}
+                  </span>
                 </span>
               </button>
             ))}

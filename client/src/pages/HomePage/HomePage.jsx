@@ -1,32 +1,34 @@
 import React from 'react';
 import { Hero } from './sections/Hero';
-import { Gallery } from './sections/Gallery';
 import { WhyUs } from './sections/WhyUs';
+import { Gallery } from './sections/Gallery';
 import { ServicesShopPreview } from './sections/ServicesShopPreview';
 import { TipsNews } from './sections/TipsNews';
 
 export const HomePage = ({
-  onSelectGalleryItem,
   onOpenPriceList,
   onOpenDreadTypes,
-  onOpenShop,
-  onSelectAccessory,
-  onSelectArticle,
   onOpenNews,
+  onOpenShop,
+  isAdmin,
+  onLogout,
 }) => {
   return (
     <>
-      <Hero />
-      <Gallery onSelectItem={onSelectGalleryItem} />
+      <Hero
+        onOpenPriceList={onOpenPriceList}
+        isAdmin={isAdmin}
+        onLogout={onLogout}
+      />
       <WhyUs />
+      <Gallery />
       <ServicesShopPreview
         onOpenPriceList={onOpenPriceList}
         onOpenDreadTypes={onOpenDreadTypes}
         onOpenShop={onOpenShop}
-        onSelectAccessory={onSelectAccessory}
       />
       <TipsNews
-        onSelectArticle={onSelectArticle}
+        onOpenDreadTypes={onOpenDreadTypes}
         onOpenNews={onOpenNews}
       />
     </>

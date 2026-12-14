@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import './Gallery.css';
 
 const GALLERY_ITEMS = [
@@ -47,28 +47,62 @@ const GALLERY_ITEMS = [
 ];
 
 export const Gallery = ({ onSelectItem }) => {
+  const [activeIndex, setActiveIndex] = useState(null);
+
+  useEffect(() => {
+    if (activeIndex === null) return;
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setActiveIndex(null);
+      } else if (e.key === 'ArrowRight') {
+        setActiveIndex((prev) => (prev + 1) % GALLERY_ITEMS.length);
+      } else if (e.key === 'ArrowLeft') {
+        setActiveIndex(
+          (prev) => (prev - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length
+        );
+      }
+    };
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [activeIndex]);
+
+  const handleOpenItem = (item, idx) => {
+    setActiveIndex(idx);
+    onSelectItem?.(item);
+  };
+
+  const activeItem = activeIndex !== null ? GALLERY_ITEMS[activeIndex] : null;
+
   return (
     <section className="gallery" id="portfolio">
       <div className="container gallery__container">
         <div className="gallery__header">
-          <h2 className="gallery__title">Галерея работ</h2>
+          <h2 className="gallery__title">Примеры заплетений</h2>
           <p className="gallery__subtitle">
             Нажмите на любое фото, чтобы рассмотреть текстуру плетения, переходы оттенков и бохо-декор в деталях.
           </p>
         </div>
 
         <div className="gallery__grid">
-          {GALLERY_ITEMS.map((item) => (
+          {GALLERY_ITEMS.map((item, idx) => (
             <article
               key={item.id}
               className="gallery-card gallery__item"
-              onClick={() => onSelectItem && onSelectItem(item)}
+              onClick={() => handleOpenItem(item, idx)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault();
-                  onSelectItem && onSelectItem(item);
+                  handleOpenItem(item, idx);
                 }
               }}
             >
@@ -86,6 +120,66 @@ export const Gallery = ({ onSelectItem }) => {
           ))}
         </div>
       </div>
+
+      {activeItem && (
+        <div
+          className="gallery-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label={activeItem.caption}
+          onClick={() => setActiveIndex(null)}
+        >
+          <button
+            type="button"
+            className="gallery-lightbox__close"
+            aria-label="Закрыть фото"
+            onClick={() => setActiveIndex(null)}
+          >
+            ✕
+          </button>
+
+          <button
+            type="button"
+            className="gallery-lightbox__nav gallery-lightbox__nav--prev"
+            aria-label="Предыдущее фото"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveIndex(
+                (prev) => (prev - 1 + GALLERY_ITEMS.length) % GALLERY_ITEMS.length
+              );
+            }}
+          >
+            ‹
+          </button>
+
+          <div
+            className="gallery-lightbox__content"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={activeItem.image}
+              alt={activeItem.alt}
+              className="gallery-lightbox__image"
+            />
+            <div className="gallery-lightbox__caption-bar">
+              <span className="gallery-card__tag">{activeItem.tag}</span>
+              <p className="gallery-lightbox__caption">{activeItem.caption}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="gallery-lightbox__nav gallery-lightbox__nav--next"
+            aria-label="Следующее фото"
+            onClick={(e) => {
+              e.stopPropagation();
+              setActiveIndex((prev) => (prev + 1) % GALLERY_ITEMS.length);
+            }}
+          >
+            ›
+          </button>
+        </div>
+      )}
     </section>
   );
 };

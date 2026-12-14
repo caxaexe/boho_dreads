@@ -163,6 +163,7 @@ export function App() {
             onOpenPriceList={() => handleNavigate('services')}
             onOpenDreadTypes={() => handleNavigate('about')}
             onOpenNews={() => handleNavigate('news')}
+            onOpenShop={() => handleNavigate('shop')}
             isAdmin={isAdmin}
             onLogout={handleLogout}
           />
