@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import pool from '../config/db.js';
+import { logger } from '../utils/logger.js';
 
 function createMailTransport() {
   if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
@@ -235,7 +236,10 @@ export async function createOrder(req, res) {
     await connection.commit();
   } catch (err) {
     await connection.rollback();
-    console.error('Ошибка сохранения заказа:', err);
+    logger.apiError('Не удалось сохранить заказ в MySQL', {
+      customerEmail: cleanEmail,
+      error: err,
+    });
     return res.status(500).json({ error: 'Не удалось сохранить заказ в базе.' });
   } finally {
     connection.release();
@@ -304,14 +308,27 @@ export async function createOrder(req, res) {
         text: mailBody,
         html: mailHtml,
       });
+
+      logger.mailInfo(`Письмо о заказе #${orderId} отправлено Ким`, {
+        to: kimEmail,
+        totalAmount,
+      });
     } catch (mailErr) {
-      console.error('Ошибка отправки письма Ким:', mailErr);
+      logger.mailError(`Ошибка отправки письма о заказе #${orderId}`, {
+        to: kimEmail,
+        error: mailErr,
+      });
       return res.status(201).json({
         id: orderId,
         mailSent: false,
         warning: 'Заказ сохранён, но письмо на почту не отправилось. Проверьте SMTP-настройки.',
       });
     }
+  } else {
+    logger.warn('MAIL', `Письмо о заказе #${orderId} не отправлено: не настроен SMTP или KIM_WORK_EMAIL`, {
+      hasTransporter: Boolean(transporter),
+      hasKimEmail: Boolean(kimEmail),
+    });
   }
 
   return res.status(201).json({
@@ -319,4 +336,72 @@ export async function createOrder(req, res) {
     mailSent: Boolean(transporter && kimEmail),
     totalAmount,
   });
+}
+
+export async function getOrders(req, res) {
+  try {
+    const [orders] = await pool.query(
+      `SELECT id, customer_name, phone, email, confirm_method, delivery_type, address, comment, total_amount, status, created_at
+       FROM orders
+       ORDER BY created_at DESC
+       LIMIT 100`
+    );
+
+    if (orders.length === 0) {
+      return res.json([]);
+    }
+
+    const orderIds = orders.map((o) => o.id);
+    const [items] = await pool.query(
+      `SELECT id, order_id, product_id, title, price, quantity, image
+       FROM order_items
+       WHERE order_id IN (?)`,
+      [orderIds]
+    );
+
+    const itemsByOrder = new Map();
+    for (const item of items) {
+      if (!itemsByOrder.has(item.order_id)) {
+        itemsByOrder.set(item.order_id, []);
+      }
+      itemsByOrder.get(item.order_id).push(item);
+    }
+
+    const result = orders.map((order) => ({
+      ...order,
+      items: itemsByOrder.get(order.id) || [],
+    }));
+
+    return res.json(result);
+  } catch (err) {
+    logger.apiError('Ошибка загрузки списка заказов для админки', { error: err });
+    return res.status(500).json({ error: 'Не удалось загрузить заказы.' });
+  }
+}
+
+const ALLOWED_STATUSES = new Set(['new', 'confirmed', 'completed', 'cancelled']);
+
+export async function updateOrderStatus(req, res) {
+  const orderId = Number(req.params.id);
+  const { status } = req.body || {};
+
+  if (!orderId || !ALLOWED_STATUSES.has(status)) {
+    return res.status(400).json({ error: 'Некорректный ID заказа или статус.' });
+  }
+
+  try {
+    const [result] = await pool.query(
+      'UPDATE orders SET status = ? WHERE id = ?',
+      [status, orderId]
+    );
+
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: 'Заказ не найден.' });
+    }
+
+    return res.json({ id: orderId, status });
+  } catch (err) {
+    logger.apiError(`Ошибка обновления статуса заказа #${orderId}`, { error: err });
+    return res.status(500).json({ error: 'Не удалось обновить статус заказа.' });
+  }
 }

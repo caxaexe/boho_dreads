@@ -326,6 +326,65 @@
   flex-shrink: 0;
 }
 
+.header__admin-menu-wrap {
+  position: relative;
+}
+
+.admin-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 150px;
+  padding: 6px;
+  border-radius: 12px;
+  background-color: #1c1c1c;
+  border: 1px solid rgba(255, 122, 0, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 1000;
+}
+
+.admin-dropdown__item {
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-white);
+  font-family: var(--font-main);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.admin-dropdown__item:hover {
+  background-color: rgba(255, 122, 0, 0.16);
+  color: var(--color-orange);
+}
+
+.admin-dropdown__item--active {
+  color: var(--color-orange);
+  background-color: rgba(255, 122, 0, 0.12);
+}
+
+.admin-dropdown__item--logout {
+  color: #f87171;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0 0 8px 8px;
+  margin-top: 2px;
+  padding-top: 10px;
+}
+
+.admin-dropdown__item--logout:hover {
+  background-color: rgba(248, 113, 113, 0.14);
+  color: #fca5a5;
+}
+
+
 @keyframes adminToastIn {
   from {
     opacity: 0;

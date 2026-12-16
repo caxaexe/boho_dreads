@@ -21,17 +21,26 @@ export const Header = ({
   onLogout,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isAdminMenuOpen, setIsAdminMenuOpen] = useState(false);
 
   useEffect(() => {
     setIsMenuOpen(false);
+    setIsAdminMenuOpen(false);
   }, [activePage]);
 
   useEffect(() => {
-    if (!isMenuOpen) return;
+    if (!isAdmin) {
+      setIsAdminMenuOpen(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isMenuOpen && !isAdminMenuOpen) return;
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setIsMenuOpen(false);
+        setIsAdminMenuOpen(false);
       }
     };
 
@@ -47,10 +56,11 @@ export const Header = ({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('resize', handleResize);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isAdminMenuOpen]);
 
   const handleLinkClick = (e, pageId) => {
     setIsMenuOpen(false);
+    setIsAdminMenuOpen(false);
     if (onNavigate) {
       e.preventDefault();
       onNavigate(pageId);
@@ -101,6 +111,7 @@ export const Header = ({
             aria-label="Корзина"
             onClick={() => {
               setIsMenuOpen(false);
+              setIsAdminMenuOpen(false);
               onOpenCart?.();
             }}
           >
@@ -122,28 +133,61 @@ export const Header = ({
           </button>
 
           {isAdmin && (
-            <button
-              type="button"
-              className="header__admin-badge"
-              onClick={onLogout}
-              title="Режим администратора активен. Нажмите, чтобы выйти"
-            >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            <div className="header__admin-menu-wrap">
+              <button
+                type="button"
+                className="header__admin-badge"
+                aria-expanded={isAdminMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setIsAdminMenuOpen((prev) => !prev)}
+                title="Режим администратора активен"
               >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <polyline points="9 12 11 14 15 10" />
-              </svg>
-              <span className="header__admin-label">Admin</span>
-            </button>
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <polyline points="9 12 11 14 15 10" />
+                </svg>
+                <span className="header__admin-label">Admin</span>
+              </button>
+
+              {isAdminMenuOpen && (
+                <div className="admin-dropdown" role="menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={`admin-dropdown__item ${
+                      activePage === 'admin-orders' ? 'admin-dropdown__item--active' : ''
+                    }`}
+                    onClick={() => {
+                      setIsAdminMenuOpen(false);
+                      onNavigate?.('admin-orders');
+                    }}
+                  >
+                    Заказы
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="admin-dropdown__item admin-dropdown__item--logout"
+                    onClick={() => {
+                      setIsAdminMenuOpen(false);
+                      onLogout?.();
+                    }}
+                  >
+                    Выйти
+                  </button>
+                </div>
+              )}
+            </div>
           )}
 
           <button
@@ -152,7 +196,10 @@ export const Header = ({
             aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
             aria-expanded={isMenuOpen}
             aria-controls="mobile-nav-drawer"
-            onClick={() => setIsMenuOpen((prev) => !prev)}
+            onClick={() => {
+              setIsAdminMenuOpen(false);
+              setIsMenuOpen((prev) => !prev);
+            }}
           >
             <span className="burger-btn__line" />
             <span className="burger-btn__line" />

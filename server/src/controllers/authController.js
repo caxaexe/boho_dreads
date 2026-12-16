@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import pool from '../config/db.js';
+import { logger } from '../utils/logger.js';
 
 export async function loginAdmin(req, res) {
   const { username, password } = req.body || {};
@@ -9,14 +10,20 @@ export async function loginAdmin(req, res) {
     return res.status(400).json({ error: 'Введите логин и пароль' });
   }
 
+  const cleanUsername = String(username).trim();
+
   try {
     const [rows] = await pool.query(
       'SELECT id, username, password_hash FROM admins WHERE username = ? LIMIT 1',
-      [String(username).trim()]
+      [cleanUsername]
     );
 
     const admin = rows[0];
     if (!admin) {
+      logger.authFail('Неудачная попытка входа в админку (логин не найден)', {
+        username: cleanUsername,
+        ip: req.ip,
+      });
       return res.status(401).json({ error: 'Неверный логин или пароль' });
     }
 
@@ -26,12 +33,16 @@ export async function loginAdmin(req, res) {
     );
 
     if (!isPasswordValid) {
+      logger.authFail('Неудачная попытка входа в админку (неверный пароль)', {
+        username: cleanUsername,
+        ip: req.ip,
+      });
       return res.status(401).json({ error: 'Неверный логин или пароль' });
     }
 
     const secret = process.env.JWT_SECRET;
     if (!secret) {
-      console.error('JWT_SECRET is not defined in .env');
+      logger.apiError('JWT_SECRET не задан в .env');
       return res.status(500).json({ error: 'Ошибка конфигурации сервера' });
     }
 
@@ -41,6 +52,11 @@ export async function loginAdmin(req, res) {
       { expiresIn: '12h' }
     );
 
+    logger.authSuccess('Успешный вход в админку', {
+      username: admin.username,
+      ip: req.ip,
+    });
+
     return res.json({
       token,
       admin: {
@@ -49,7 +65,11 @@ export async function loginAdmin(req, res) {
       },
     });
   } catch (err) {
-    console.error('Ошибка входа администратора:', err);
+    logger.apiError('Ошибка сервера при авторизации администратора', {
+      username: cleanUsername,
+      ip: req.ip,
+      error: err,
+    });
     return res.status(500).json({ error: 'Ошибка сервера при авторизации' });
   }
 }

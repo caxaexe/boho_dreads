@@ -9,6 +9,7 @@ import { NewsPage } from './pages/NewsPage/NewsPage';
 import { ContactsPage } from './pages/ContactsPage/ContactsPage';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { ShopPage } from './pages/ShopPage/ShopPage';
+import { AdminOrdersPage } from './pages/AdminPage/AdminOrdersPage';
 import './components/Header/Header.css';
 
 const ADMIN_TOKEN_KEY = 'boho_admin_token';
@@ -102,6 +103,9 @@ export function App() {
   const handleLogout = () => {
     localStorage.removeItem(ADMIN_TOKEN_KEY);
     setIsAdmin(false);
+    if (currentPage === 'admin-orders') {
+      setCurrentPage('home');
+    }
     showToast('Вы вышли из режима администратора');
   };
 
@@ -187,21 +191,28 @@ export function App() {
             onNotify={showToast}
           />
         )}
+        {currentPage === 'admin-orders' && isAdmin && (
+          <AdminOrdersPage
+            onBackToShop={() => handleNavigate('shop')}
+            onLogout={handleLogout}
+            onNotify={showToast}
+          />
+        )}
       </main>
 
       <Footer onNavigate={handleNavigate} onSecretTap={handleSecretTap} />
-      
+
       <CartDrawer
-              isOpen={isCartOpen}
-              onClose={() => setIsCartOpen(false)}
-              items={cartItems}
-              onIncrease={handleIncreaseQty}
-              onDecrease={handleDecreaseQty}
-              onRemove={handleRemoveFromCart}
-              onClearCart={() => setCartItems([])}
-              onGoToShop={() => handleNavigate('shop')}
-              onNotify={showToast}
-            />
+        isOpen={isCartOpen}
+        onClose={() => setIsCartOpen(false)}
+        items={cartItems}
+        onIncrease={handleIncreaseQty}
+        onDecrease={handleDecreaseQty}
+        onRemove={handleRemoveFromCart}
+        onClearCart={() => setCartItems([])}
+        onGoToShop={() => handleNavigate('shop')}
+        onNotify={showToast}
+      />
 
       <AdminLoginModal
         isOpen={isLoginOpen}

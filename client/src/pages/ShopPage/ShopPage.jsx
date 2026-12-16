@@ -1,8 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import './ShopPage.css';
+import { AdminOrdersPanel } from '../../components/AdminOrdersPanel';
 
 const API_BASE_URL = 'http://localhost:4000/api';
 const ADMIN_TOKEN_KEY = 'boho_admin_token';
+
+const ORDER_STATUS_LABELS = {
+  new: 'Новый',
+  confirmed: 'Подтверждён',
+  completed: 'Выполнен',
+  cancelled: 'Отменён',
+};
 
 const SHOP_CATEGORIES = [
   { id: 'all', label: 'Все товары' },
@@ -181,6 +189,12 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
 
   const [activeCategory, setActiveCategory] = useState('all');
 
+  // Заказы для админа (Ким)
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [ordersExpanded, setOrdersExpanded] = useState(true);
+  const [orderStatusFilter, setOrderStatusFilter] = useState('all');
+
   // Модалка выбора конкретного варианта товара (цвет/узор -> фото и сумма)
   const [variantModalProduct, setVariantModalProduct] = useState(null);
   const [selectedVariantId, setSelectedVariantId] = useState('');
@@ -191,6 +205,64 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
   const [formState, setFormState] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const loadOrders = async () => {
+    const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+    if (!token) return;
+
+    setOrdersLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => []);
+      if (res.ok && Array.isArray(data)) {
+        setOrders(data);
+      }
+    } catch {
+      onNotify?.('Не удалось загрузить заказы');
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isAdmin) {
+      loadOrders();
+    } else {
+      setOrders([]);
+    }
+  }, [isAdmin]);
+
+  const handleOrderStatusChange = async (orderId, nextStatus) => {
+    const token = localStorage.getItem(ADMIN_TOKEN_KEY);
+    if (!token) return;
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/orders/${orderId}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+
+      if (!res.ok) {
+        onNotify?.('Не удалось обновить статус заказа');
+        return;
+      }
+
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.id === orderId ? { ...order, status: nextStatus } : order
+        )
+      );
+      onNotify?.(`Заказ №${orderId}: ${ORDER_STATUS_LABELS[nextStatus]}`);
+    } catch {
+      onNotify?.('Сервер недоступен при обновлении статуса');
+    }
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -233,6 +305,16 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
     if (activeCategory === 'all') return products;
     return products.filter((item) => item.category === activeCategory);
   }, [products, activeCategory]);
+
+  const visibleOrders = useMemo(() => {
+    if (orderStatusFilter === 'all') return orders;
+    return orders.filter((order) => (order.status || 'new') === orderStatusFilter);
+  }, [orders, orderStatusFilter]);
+
+  const newOrdersCount = useMemo(
+    () => orders.filter((order) => (order.status || 'new') === 'new').length,
+    [orders]
+  );
 
   const openVariantPicker = (product) => {
     const defaultVarId = product.variants?.[0]?.id || '';
@@ -490,6 +572,145 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
             Доставка по Молдове или самовывоз из студии.
           </p>
         </header>
+
+        {/* Список заказов для Ким в режиме администратора */}
+        {isAdmin && (
+          <section className="admin-orders" aria-label="Заказы клиентов">
+            <div className="admin-orders__top">
+              <div className="admin-orders__heading">
+                <h2 className="admin-orders__title">ЗАКАЗЫ КЛИЕНТОВ</h2>
+                {newOrdersCount > 0 && (
+                  <span className="admin-orders__badge">Новых: {newOrdersCount}</span>
+                )}
+              </div>
+
+              <div className="admin-orders__controls">
+                <button
+                  type="button"
+                  className="admin-orders__btn"
+                  onClick={loadOrders}
+                >
+                  Обновить
+                </button>
+                <button
+                  type="button"
+                  className="admin-orders__btn"
+                  onClick={() => setOrdersExpanded((prev) => !prev)}
+                >
+                  {ordersExpanded ? 'Свернуть' : `Показать (${orders.length})`}
+                </button>
+              </div>
+            </div>
+
+            {ordersExpanded && (
+              <>
+                <div className="admin-orders__filters">
+                  {[
+                    { id: 'all', label: `Все (${orders.length})` },
+                    { id: 'new', label: 'Новые' },
+                    { id: 'confirmed', label: 'Подтверждённые' },
+                    { id: 'completed', label: 'Выполненные' },
+                    { id: 'cancelled', label: 'Отменённые' },
+                  ].map((tab) => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      className={`admin-orders__filter ${
+                        orderStatusFilter === tab.id ? 'admin-orders__filter--active' : ''
+                      }`}
+                      onClick={() => setOrderStatusFilter(tab.id)}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
+
+                {ordersLoading ? (
+                  <p className="admin-orders__empty">Загружаем заказы...</p>
+                ) : visibleOrders.length === 0 ? (
+                  <p className="admin-orders__empty">Заказов в этом статусе пока нет.</p>
+                ) : (
+                  <div className="admin-orders__list">
+                    {visibleOrders.map((order) => {
+                      const currentStatus = order.status || 'new';
+                      return (
+                        <article key={order.id} className="order-card">
+                          <div className="order-card__header">
+                            <div>
+                              <span className="order-card__id">Заказ №{order.id}</span>
+                              {order.created_at && (
+                                <span className="order-card__date">
+                                  {new Date(order.created_at).toLocaleString('ru-RU', {
+                                    day: '2-digit',
+                                    month: '2-digit',
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </span>
+                              )}
+                            </div>
+
+                            <select
+                              className={`order-card__status order-card__status--${currentStatus}`}
+                              value={currentStatus}
+                              onChange={(e) =>
+                                handleOrderStatusChange(order.id, e.target.value)
+                              }
+                              aria-label={`Статус заказа №${order.id}`}
+                            >
+                              {Object.entries(ORDER_STATUS_LABELS).map(([val, label]) => (
+                                <option key={val} value={val}>
+                                  {label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+
+                          <div className="order-card__customer">
+                            <strong>{order.customer_name}</strong> ·{' '}
+                            <a href={`tel:${order.phone}`}>{order.phone}</a> ·{' '}
+                            <a href={`mailto:${order.email}`}>{order.email}</a>
+                          </div>
+
+                          <div className="order-card__meta">
+                            <span>
+                              Связь:{' '}
+                              <b>
+                                {order.confirm_method === 'email'
+                                  ? 'Письмо на почту'
+                                  : 'Звонок'}
+                              </b>
+                            </span>
+                            <span> · </span>
+                            <span>
+                              Получение: <b>{order.address}</b>
+                            </span>
+                          </div>
+
+                          {order.comment && (
+                            <p className="order-card__comment">«{order.comment}»</p>
+                          )}
+
+                          <ul className="order-card__items">
+                            {(order.items || []).map((item) => (
+                              <li key={item.id}>
+                                {item.title} — {item.quantity} шт. × {item.price} mdl
+                              </li>
+                            ))}
+                          </ul>
+
+                          <div className="order-card__total">
+                            Итого: <strong>{order.total_amount} mdl</strong>
+                          </div>
+                        </article>
+                      );
+                    })}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        )}
 
         {/* Ряд кнопок-фильтров по категориям */}
         <div className="shop-filters" role="tablist" aria-label="Категории товаров">

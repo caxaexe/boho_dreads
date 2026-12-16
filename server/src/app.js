@@ -8,6 +8,7 @@ import authRoutes from './routes/authRoutes.js';
 import subscriberRoutes from './routes/subscriberRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import orderRoutes from './routes/orderRoutes.js';
+import { logger } from './utils/logger.js';
 
 dotenv.config();
 
@@ -45,12 +46,20 @@ app.use((_req, res) => {
   res.status(404).json({ error: 'Маршрут не найден' });
 });
 
-app.use((err, _req, res, _next) => {
-  console.error('Unhandled server error:', err);
-  res.status(err.status || 500).json({
-    error: err.message || 'Внутренняя ошибка сервера',
+app.use((err, req, res, next) => {
+  logger.apiError(`${req.method} ${req.originalUrl}`, {
+    status: err.status || err.statusCode || 500,
+    error: err,
+    ip: req.ip,
+  });
+
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  res.status(err.status || err.statusCode || 500).json({
+    error: err.message || 'Внутренняя ошибка сервера.',
   });
 });
-
 
 export default app;
