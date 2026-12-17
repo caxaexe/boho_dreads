@@ -615,3 +615,132 @@
   }
 }
 
+
+
+.variant-modal__zoom-trigger {
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+  border-radius: 10px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.variant-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background-color: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.variant-lightbox__inner {
+  position: relative;
+  max-width: 90vw;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.variant-lightbox__image {
+  max-width: 100%;
+  max-height: 80vh;
+  object-fit: contain;
+  border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+
+.variant-lightbox__caption {
+  margin: 0;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.variant-lightbox__close {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: #1c1c1c;
+  color: #ffffff;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.shop-form__image-row {
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.shop-form__file-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 122, 0, 0.55);
+  background-color: #363636;
+  color: var(--color-white);
+  font-family: var(--font-main);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.shop-form__file-btn:hover {
+  background-color: rgba(255, 122, 0, 0.14);
+  border-color: var(--color-orange);
+  color: var(--color-orange);
+}
+
+.shop-form__clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 122, 0, 0.45);
+  background-color: rgba(255, 122, 0, 0.08);
+  color: var(--color-text-secondary);
+  font-family: var(--font-main);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.shop-form__clear-btn:hover {
+  background-color: rgba(255, 122, 0, 0.18);
+  border-color: var(--color-orange);
+  color: var(--color-white);
+}
+
+@media (max-width: 600px) {
+  .shop-form__image-row {
+    flex-wrap: wrap;
+  }
+
+  .shop-form__image-row .shop-form__input {
+    flex: 1 1 100%;
+  }
+
+  .shop-form__file-btn,
+  .shop-form__clear-btn {
+    min-height: 42px;
+  }
+}

@@ -778,6 +778,19 @@
   color: #FF8A8A;
 }
 
+.news-admin__toggle-btn {
+  background-color: #2B2B2B;
+  color: var(--color-orange);
+  border: 1px solid rgba(255, 122, 0, 0.7);
+  border-radius: 12px;
+  padding: 13px 26px;
+  font-family: var(--font-main);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+
 @media (max-width: 680px) {
   .news-newsletter__card {
     padding: 32px 20px;

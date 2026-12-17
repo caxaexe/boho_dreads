@@ -1,16 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './ShopPage.css';
-import { AdminOrdersPanel } from '../../components/AdminOrdersPanel';
 
 const API_BASE_URL = 'http://localhost:4000/api';
 const ADMIN_TOKEN_KEY = 'boho_admin_token';
-
-const ORDER_STATUS_LABELS = {
-  new: 'Новый',
-  confirmed: 'Подтверждён',
-  completed: 'Выполнен',
-  cancelled: 'Отменён',
-};
 
 const SHOP_CATEGORIES = [
   { id: 'all', label: 'Все товары' },
@@ -22,130 +14,7 @@ const SHOP_CATEGORIES = [
   { id: 'Бохорезинки', label: 'Бохорезинки' },
 ];
 
-const INITIAL_PRODUCTS = [
-  {
-    id: 'bead-dog-nose',
-    title: 'Бусина собачий нос',
-    category: 'Бусины',
-    description: 'Бусины ручной работы из полимерной глины. Диаметр ~6mm.',
-    priceText: '50 mdl',
-    basePrice: 50,
-    image: '/images/shop/bead-dog-nose.jpg',
-    variants: [],
-  },
-  {
-    id: 'bead-dragon-eye',
-    title: 'Бусина драконий глаз',
-    category: 'Бусины',
-    description: 'Бусины ручной работы из полимерной глины. Диаметр ~5mm.',
-    priceText: '100-120 mdl',
-    basePrice: 100,
-    image: '/images/shop/bead-dragon-eye.jpg',
-    variants: [
-      {
-        id: 'dragon-red',
-        name: 'Красный глаз (тёмная основа)',
-        price: 110,
-        image: '/images/shop/bead-dragon-eye-red.jpg',
-      },
-      {
-        id: 'dragon-gold',
-        name: 'Золотистый глаз (с узором)',
-        price: 120,
-        image: '/images/shop/bead-dragon-eye-gold.jpg',
-      },
-    ],
-  },
-  {
-    id: 'lulu-peace',
-    title: 'Лулы пис',
-    category: 'Лулы/расты',
-    description:
-      'Лула, состоящая из бусин из натуральных камней, дерева, светящихся и меняющих цвет. Длина 55см.',
-    priceText: '160-170 mdl',
-    basePrice: 160,
-    image: '/images/shop/lulu-peace.jpg',
-    variants: [
-      {
-        id: 'lulu-peace-classic',
-        name: 'Классический набор (натуральные камни и дерево)',
-        price: 160,
-        image: '/images/shop/lulu-peace.jpg',
-      },
-      {
-        id: 'lulu-peace-glow',
-        name: 'С добавлением светящихся элементов',
-        price: 170,
-        image: '/images/shop/lulu-peace.jpg',
-      },
-    ],
-  },
-  {
-    id: 'boho-tie-gold',
-    title: 'Золотистая бохорезинка',
-    category: 'Бохорезинки',
-    description: 'Бохорезинка из канекалона, состоит из 20 кончиков. Длина 65см.',
-    priceText: '350 mdl',
-    basePrice: 350,
-    image: '/images/shop/boho-tie-gold.jpg',
-    variants: [],
-  },
-  {
-    id: 'moons-multicolor',
-    title: 'Разноцветные луны',
-    category: 'Луны и повязки',
-    description:
-      'Луны для причёсок с дредами и косами. Из эпоксидной смолы, размер 13х10см.',
-    priceText: '150 mdl',
-    basePrice: 150,
-    image: '/images/shop/moons-multicolor.jpg',
-    variants: [],
-  },
-  {
-    id: 'boho-growth',
-    title: 'Бохо расты',
-    category: 'Лулы/расты',
-    description: 'Украшения-расты на дреды, косы или волосы. Длина 65см.',
-    priceText: '150 mdl',
-    basePrice: 150,
-    image: '/images/shop/boho-growth.jpg',
-    variants: [],
-  },
-  {
-    id: 'button-ties',
-    title: 'Резинки-пуговки',
-    category: 'Дредорезинки',
-    description:
-      'Резинка для дредов и кос, также подойдут на очень кудрявые волосы/афрокудри.',
-    priceText: '80-100 mdl',
-    basePrice: 80,
-    image: '/images/shop/button-ties.jpg',
-    variants: [
-      {
-        id: 'button-tie-80',
-        name: 'Однотонная пуговка',
-        price: 80,
-        image: '/images/shop/button-ties.jpg',
-      },
-      {
-        id: 'button-tie-100',
-        name: 'Пятнистый / мраморный узор',
-        price: 100,
-        image: '/images/shop/button-ties.jpg',
-      },
-    ],
-  },
-  {
-    id: 'elastic-ties',
-    title: 'Эластичные резинки',
-    category: 'Дредорезинки',
-    description: 'Эластичные резинки для хвостов из дредов, кос и кудрей.',
-    priceText: '30 mdl',
-    basePrice: 30,
-    image: '/images/shop/elastic-ties.jpg',
-    variants: [],
-  },
-];
+const INITIAL_PRODUCTS = [];
 
 const EMPTY_FORM = {
   title: '',
@@ -182,6 +51,56 @@ function extractBasePrice(priceText, variants) {
   return match ? Number(match[0]) : 0;
 }
 
+function compressImageFile(
+  file,
+  { maxWidth = 1000, quality = 0.8, maxDataUrlLength = 450000 } = {}
+) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(reader.result);
+          return;
+        }
+
+        let currentMaxWidth = maxWidth;
+        let currentQuality = quality;
+        let result = '';
+
+        for (let step = 0; step < 8; step++) {
+          const scale = img.width > currentMaxWidth ? currentMaxWidth / img.width : 1;
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          result = canvas.toDataURL('image/jpeg', currentQuality);
+
+          if (result.length <= maxDataUrlLength) {
+            break;
+          }
+
+          if (currentQuality > 0.45) {
+            currentQuality = Math.max(0.4, Number((currentQuality - 0.12).toFixed(2)));
+          } else {
+            currentMaxWidth = Math.max(400, Math.round(currentMaxWidth * 0.75));
+          }
+        }
+
+        resolve(result);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
   const [products, setProducts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -189,15 +108,10 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
 
   const [activeCategory, setActiveCategory] = useState('all');
 
-  // Заказы для админа (Ким)
-  const [orders, setOrders] = useState([]);
-  const [ordersLoading, setOrdersLoading] = useState(false);
-  const [ordersExpanded, setOrdersExpanded] = useState(true);
-  const [orderStatusFilter, setOrderStatusFilter] = useState('all');
-
   // Модалка выбора конкретного варианта товара (цвет/узор -> фото и сумма)
   const [variantModalProduct, setVariantModalProduct] = useState(null);
   const [selectedVariantId, setSelectedVariantId] = useState('');
+  const [zoomedVariantImage, setZoomedVariantImage] = useState(null);
 
   // Форма добавления / редактирования товара для админа
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -206,63 +120,18 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const loadOrders = async () => {
-    const token = localStorage.getItem(ADMIN_TOKEN_KEY);
-    if (!token) return;
-
-    setOrdersLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/orders`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const data = await res.json().catch(() => []);
-      if (res.ok && Array.isArray(data)) {
-        setOrders(data);
-      }
-    } catch {
-      onNotify?.('Не удалось загрузить заказы');
-    } finally {
-      setOrdersLoading(false);
-    }
-  };
+  const adminFormRef = useRef(null);
 
   useEffect(() => {
-    if (isAdmin) {
-      loadOrders();
-    } else {
-      setOrders([]);
-    }
-  }, [isAdmin]);
-
-  const handleOrderStatusChange = async (orderId, nextStatus) => {
-    const token = localStorage.getItem(ADMIN_TOKEN_KEY);
-    if (!token) return;
-
-    try {
-      const res = await fetch(`${API_BASE_URL}/orders/${orderId}/status`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ status: nextStatus }),
-      });
-
-      if (!res.ok) {
-        onNotify?.('Не удалось обновить статус заказа');
-        return;
+    if (!zoomedVariantImage) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setZoomedVariantImage(null);
       }
-
-      setOrders((prev) =>
-        prev.map((order) =>
-          order.id === orderId ? { ...order, status: nextStatus } : order
-        )
-      );
-      onNotify?.(`Заказ №${orderId}: ${ORDER_STATUS_LABELS[nextStatus]}`);
-    } catch {
-      onNotify?.('Сервер недоступен при обновлении статуса');
-    }
-  };
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [zoomedVariantImage]);
 
   useEffect(() => {
     let cancelled = false;
@@ -306,19 +175,10 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
     return products.filter((item) => item.category === activeCategory);
   }, [products, activeCategory]);
 
-  const visibleOrders = useMemo(() => {
-    if (orderStatusFilter === 'all') return orders;
-    return orders.filter((order) => (order.status || 'new') === orderStatusFilter);
-  }, [orders, orderStatusFilter]);
-
-  const newOrdersCount = useMemo(
-    () => orders.filter((order) => (order.status || 'new') === 'new').length,
-    [orders]
-  );
-
   const openVariantPicker = (product) => {
     const defaultVarId = product.variants?.[0]?.id || '';
     setSelectedVariantId(defaultVarId);
+    setZoomedVariantImage(null);
     setVariantModalProduct(product);
   };
 
@@ -383,6 +243,7 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
 
     onNotify?.(`«${variantModalProduct.title} (${chosen.name})» добавлен в корзину`);
 
+    setZoomedVariantImage(null);
     setVariantModalProduct(null);
     setSelectedVariantId('');
   };
@@ -401,6 +262,10 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
     setFormState(EMPTY_FORM);
     setFormError('');
     setIsFormOpen(true);
+
+    setTimeout(() => {
+      adminFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   };
 
   const openEditForm = (product) => {
@@ -422,6 +287,10 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
     });
     setFormError('');
     setIsFormOpen(true);
+
+    setTimeout(() => {
+      adminFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 50);
   };
 
   const handleDeleteProduct = async (id) => {
@@ -443,16 +312,22 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
     }
   };
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setFormState((prev) => ({ ...prev, image: reader.result }));
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file);
+      setFormError('');
+      setFormState((prev) => ({ ...prev, image: compressed }));
+    } catch {
+      setFormError('Не удалось сжать изображение.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleClearImage = () => {
+    setFormState((prev) => ({ ...prev, image: '' }));
   };
 
   const handleAddVariantRow = () => {
@@ -471,16 +346,22 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
     }));
   };
 
-  const handleVariantFileUpload = (variantId, e) => {
+  const handleVariantFileUpload = async (variantId, e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        handleVariantFieldChange(variantId, 'image', reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    try {
+      const compressed = await compressImageFile(file);
+      setFormError('');
+      handleVariantFieldChange(variantId, 'image', compressed);
+    } catch {
+      setFormError('Не удалось сжать изображение варианта.');
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleClearVariantImage = (variantId) => {
+    handleVariantFieldChange(variantId, 'image', '');
   };
 
   const handleRemoveVariantRow = (variantId) => {
@@ -561,6 +442,8 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
     }
   };
 
+  const currentVariantSrc = activeVariant?.image || variantModalProduct?.image || '';
+
   return (
     <section className="shop-page" id="shop">
       <div className="container shop-page__container">
@@ -572,145 +455,6 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
             Доставка по Молдове или самовывоз из студии.
           </p>
         </header>
-
-        {/* Список заказов для Ким в режиме администратора */}
-        {isAdmin && (
-          <section className="admin-orders" aria-label="Заказы клиентов">
-            <div className="admin-orders__top">
-              <div className="admin-orders__heading">
-                <h2 className="admin-orders__title">ЗАКАЗЫ КЛИЕНТОВ</h2>
-                {newOrdersCount > 0 && (
-                  <span className="admin-orders__badge">Новых: {newOrdersCount}</span>
-                )}
-              </div>
-
-              <div className="admin-orders__controls">
-                <button
-                  type="button"
-                  className="admin-orders__btn"
-                  onClick={loadOrders}
-                >
-                  Обновить
-                </button>
-                <button
-                  type="button"
-                  className="admin-orders__btn"
-                  onClick={() => setOrdersExpanded((prev) => !prev)}
-                >
-                  {ordersExpanded ? 'Свернуть' : `Показать (${orders.length})`}
-                </button>
-              </div>
-            </div>
-
-            {ordersExpanded && (
-              <>
-                <div className="admin-orders__filters">
-                  {[
-                    { id: 'all', label: `Все (${orders.length})` },
-                    { id: 'new', label: 'Новые' },
-                    { id: 'confirmed', label: 'Подтверждённые' },
-                    { id: 'completed', label: 'Выполненные' },
-                    { id: 'cancelled', label: 'Отменённые' },
-                  ].map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      className={`admin-orders__filter ${
-                        orderStatusFilter === tab.id ? 'admin-orders__filter--active' : ''
-                      }`}
-                      onClick={() => setOrderStatusFilter(tab.id)}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                {ordersLoading ? (
-                  <p className="admin-orders__empty">Загружаем заказы...</p>
-                ) : visibleOrders.length === 0 ? (
-                  <p className="admin-orders__empty">Заказов в этом статусе пока нет.</p>
-                ) : (
-                  <div className="admin-orders__list">
-                    {visibleOrders.map((order) => {
-                      const currentStatus = order.status || 'new';
-                      return (
-                        <article key={order.id} className="order-card">
-                          <div className="order-card__header">
-                            <div>
-                              <span className="order-card__id">Заказ №{order.id}</span>
-                              {order.created_at && (
-                                <span className="order-card__date">
-                                  {new Date(order.created_at).toLocaleString('ru-RU', {
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })}
-                                </span>
-                              )}
-                            </div>
-
-                            <select
-                              className={`order-card__status order-card__status--${currentStatus}`}
-                              value={currentStatus}
-                              onChange={(e) =>
-                                handleOrderStatusChange(order.id, e.target.value)
-                              }
-                              aria-label={`Статус заказа №${order.id}`}
-                            >
-                              {Object.entries(ORDER_STATUS_LABELS).map(([val, label]) => (
-                                <option key={val} value={val}>
-                                  {label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div className="order-card__customer">
-                            <strong>{order.customer_name}</strong> ·{' '}
-                            <a href={`tel:${order.phone}`}>{order.phone}</a> ·{' '}
-                            <a href={`mailto:${order.email}`}>{order.email}</a>
-                          </div>
-
-                          <div className="order-card__meta">
-                            <span>
-                              Связь:{' '}
-                              <b>
-                                {order.confirm_method === 'email'
-                                  ? 'Письмо на почту'
-                                  : 'Звонок'}
-                              </b>
-                            </span>
-                            <span> · </span>
-                            <span>
-                              Получение: <b>{order.address}</b>
-                            </span>
-                          </div>
-
-                          {order.comment && (
-                            <p className="order-card__comment">«{order.comment}»</p>
-                          )}
-
-                          <ul className="order-card__items">
-                            {(order.items || []).map((item) => (
-                              <li key={item.id}>
-                                {item.title} — {item.quantity} шт. × {item.price} mdl
-                              </li>
-                            ))}
-                          </ul>
-
-                          <div className="order-card__total">
-                            Итого: <strong>{order.total_amount} mdl</strong>
-                          </div>
-                        </article>
-                      );
-                    })}
-                  </div>
-                )}
-              </>
-            )}
-          </section>
-        )}
 
         {/* Ряд кнопок-фильтров по категориям */}
         <div className="shop-filters" role="tablist" aria-label="Категории товаров">
@@ -808,7 +552,7 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
 
         {/* Админ-панель добавления/редактирования товаров */}
         {isAdmin && (
-          <div className="shop-admin">
+          <div className="shop-admin" ref={adminFormRef}>
             {!isFormOpen ? (
               <button
                 type="button"
@@ -908,6 +652,15 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
                           onChange={handleFileUpload}
                         />
                       </label>
+                      {formState.image && (
+                        <button
+                          type="button"
+                          className="shop-form__clear-btn"
+                          onClick={handleClearImage}
+                        >
+                          Очистить фото
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -1012,6 +765,15 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
                                     onChange={(e) => handleVariantFileUpload(variant.id, e)}
                                   />
                                 </label>
+                                {variant.image && (
+                                  <button
+                                    type="button"
+                                    className="shop-form__clear-btn"
+                                    onClick={() => handleClearVariantImage(variant.id)}
+                                  >
+                                    Очистить фото
+                                  </button>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -1058,14 +820,20 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
           role="dialog"
           aria-modal="true"
           aria-labelledby="variant-modal-title"
-          onClick={() => setVariantModalProduct(null)}
+          onClick={() => {
+            setZoomedVariantImage(null);
+            setVariantModalProduct(null);
+          }}
         >
           <div className="variant-modal" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className="variant-modal__close"
               aria-label="Закрыть выбор варианта"
-              onClick={() => setVariantModalProduct(null)}
+              onClick={() => {
+                setZoomedVariantImage(null);
+                setVariantModalProduct(null);
+              }}
             >
               ✕
             </button>
@@ -1074,16 +842,29 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
               {variantModalProduct.title}
             </h2>
             <p className="variant-modal__subtitle">
-              Выберите цвет или узор, чтобы уточнить цену и фото:
+              Выберите цвет или узор, чтобы уточнить цену и фото (нажмите на фото, чтобы увеличить):
             </p>
 
             <div className="variant-modal__preview">
-              {activeVariant.image || variantModalProduct.image ? (
-                <img
-                  src={activeVariant.image || variantModalProduct.image}
-                  alt={activeVariant.name}
-                  className="variant-modal__image"
-                />
+              {currentVariantSrc ? (
+                <button
+                  type="button"
+                  className="variant-modal__zoom-trigger"
+                  onClick={() =>
+                    setZoomedVariantImage({
+                      src: currentVariantSrc,
+                      alt: `${variantModalProduct.title} — ${activeVariant.name}`,
+                    })
+                  }
+                  title="Увеличить фото"
+                  aria-label="Увеличить фото варианта"
+                >
+                  <img
+                    src={currentVariantSrc}
+                    alt={activeVariant.name}
+                    className="variant-modal__image"
+                  />
+                </button>
               ) : (
                 <div className="variant-modal__image variant-modal__image--empty" />
               )}
@@ -1119,6 +900,34 @@ export const ShopPage = ({ onAddToCart, isAdmin = false, onNotify }) => {
             >
               Добавить в корзину · {activeVariant.price}л
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* Увеличенный просмотр выбранного варианта */}
+      {zoomedVariantImage && (
+        <div
+          className="variant-lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Увеличенное фото варианта"
+          onClick={() => setZoomedVariantImage(null)}
+        >
+          <div className="variant-lightbox__inner" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="variant-lightbox__close"
+              aria-label="Закрыть увеличенное фото"
+              onClick={() => setZoomedVariantImage(null)}
+            >
+              ✕
+            </button>
+            <img
+              src={zoomedVariantImage.src}
+              alt={zoomedVariantImage.alt}
+              className="variant-lightbox__image"
+            />
+            <p className="variant-lightbox__caption">{zoomedVariantImage.alt}</p>
           </div>
         </div>
       )}

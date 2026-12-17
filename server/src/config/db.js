@@ -11,6 +11,8 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME || 'boho_dreads',
   waitForConnections: true,
   connectionLimit: 10,
+  enableKeepAlive: true,
+  keepAliveInitialDelay: 10000,
 });
 
 export default pool;

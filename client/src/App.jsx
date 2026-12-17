@@ -14,11 +14,74 @@ import './components/Header/Header.css';
 
 const ADMIN_TOKEN_KEY = 'boho_admin_token';
 const CART_STORAGE_KEY = 'boho_cart_items';
+const CURRENT_PAGE_KEY = 'boho_current_page';
+const VALID_PAGES = new Set([
+  'home',
+  'services',
+  'about',
+  'news',
+  'contacts',
+  'shop',
+  'admin-orders',
+]);
+
+function normalizePage(page, isAdmin) {
+  const safePage = page && VALID_PAGES.has(page) ? page : 'home';
+  if (safePage === 'admin-orders' && !isAdmin) return 'home';
+  return safePage;
+}
+
+function getPageFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const fromQuery = params.get('page');
+    if (fromQuery && VALID_PAGES.has(fromQuery)) return fromQuery;
+
+    const fromHash = window.location.hash.replace(/^#/, '');
+    if (fromHash && VALID_PAGES.has(fromHash)) return fromHash;
+  } catch {
+  }
+  return null;
+}
+
+function getInitialPage(isAdmin) {
+  const fromUrl = getPageFromUrl();
+  if (fromUrl) return normalizePage(fromUrl, isAdmin);
+
+  try {
+    const saved = localStorage.getItem(CURRENT_PAGE_KEY);
+    if (saved && VALID_PAGES.has(saved)) {
+      return normalizePage(saved, isAdmin);
+    }
+  } catch {
+  }
+  return 'home';
+}
+
+function writePageToUrl(page, replace = false) {
+  try {
+    const url = new URL(window.location.href);
+    if (page === 'home') {
+      url.searchParams.delete('page');
+    } else {
+      url.searchParams.set('page', page);
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    if (replace) {
+      window.history.replaceState({ page }, '', nextUrl);
+    } else {
+      window.history.pushState({ page }, '', nextUrl);
+    }
+  } catch {
+  }
+}
 
 export function App() {
-  const [currentPage, setCurrentPage] = useState('home');
-  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [isAdmin, setIsAdmin] = useState(() => Boolean(localStorage.getItem(ADMIN_TOKEN_KEY)));
+  const [currentPage, setCurrentPage] = useState(() =>
+    getInitialPage(Boolean(localStorage.getItem(ADMIN_TOKEN_KEY)))
+  );
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -45,6 +108,17 @@ export function App() {
   };
 
   useEffect(() => {
+    writePageToUrl(currentPage, true);
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CURRENT_PAGE_KEY, currentPage);
+    } catch {
+    }
+  }, [currentPage]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
     } catch {
@@ -52,9 +126,32 @@ export function App() {
   }, [cartItems]);
 
   useEffect(() => {
+    const handlePopState = (event) => {
+      const adminActive = Boolean(localStorage.getItem(ADMIN_TOKEN_KEY));
+      const rawPage = event.state?.page || getPageFromUrl() || 'home';
+      setCurrentPage(normalizePage(rawPage, adminActive));
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
     const handleStorage = (e) => {
       if (e.key === ADMIN_TOKEN_KEY) {
-        setIsAdmin(Boolean(e.newValue));
+        const nextAdmin = Boolean(e.newValue);
+        setIsAdmin(nextAdmin);
+        if (!nextAdmin && currentPage === 'admin-orders') {
+          setCurrentPage('home');
+          writePageToUrl('home', true);
+        }
+      }
+      if (e.key === CURRENT_PAGE_KEY && e.newValue && VALID_PAGES.has(e.newValue)) {
+        const adminActive = Boolean(localStorage.getItem(ADMIN_TOKEN_KEY));
+        const safePage = normalizePage(e.newValue, adminActive);
+        setCurrentPage(safePage);
+        writePageToUrl(safePage, true);
       }
       if (e.key === CART_STORAGE_KEY) {
         try {
@@ -69,10 +166,16 @@ export function App() {
       window.removeEventListener('storage', handleStorage);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
-  }, []);
+  }, [currentPage]);
 
   const handleNavigate = (page) => {
-    setCurrentPage(page);
+    const nextPage = normalizePage(page, isAdmin);
+    if (nextPage === currentPage) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setCurrentPage(nextPage);
+    writePageToUrl(nextPage, false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -105,6 +208,7 @@ export function App() {
     setIsAdmin(false);
     if (currentPage === 'admin-orders') {
       setCurrentPage('home');
+      writePageToUrl('home', true);
     }
     showToast('Вы вышли из режима администратора');
   };
